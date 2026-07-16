@@ -10,10 +10,13 @@ import android.hardware.SensorManager
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.os.*
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.net.HttpURLConnection
+import java.net.URL
 
 class GuardianService : Service(), SensorEventListener {
     private lateinit var sensorManager: SensorManager
@@ -101,8 +104,34 @@ class GuardianService : Service(), SensorEventListener {
                         handler.post(beepRunnable)
                         updateNotification("EMERGENCY DETECTED! G-Force: ${"%.1f".format(gForce)}G")
                         bringAppToForeground()
+                        makeEmergencyCall()
                     }
                 }
+            }
+        }
+    }
+
+    private fun makeEmergencyCall() {
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val url = URL("https://glorifier-hammock-trio.ngrok-free.dev/call")
+                val conn = url.openConnection() as HttpURLConnection
+                conn.requestMethod = "POST"
+                conn.setRequestProperty("Content-Type", "application/json")
+                conn.doOutput = true
+
+                val jsonInputString = "{\"to_phone\": \"+1987654321\", \"from_phone\": \"+1234567890\"}"
+                
+                conn.outputStream.use { os ->
+                    val input = jsonInputString.toByteArray(Charsets.UTF_8)
+                    os.write(input, 0, input.size)
+                }
+
+                val responseCode = conn.responseCode
+                Log.d("GuardianService", "Emergency call response code: $responseCode")
+                conn.disconnect()
+            } catch (e: Exception) {
+                Log.e("GuardianService", "Failed to trigger emergency call", e)
             }
         }
     }
