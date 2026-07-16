@@ -120,7 +120,7 @@ class GuardianService : Service(), SensorEventListener {
                 conn.setRequestProperty("Content-Type", "application/json")
                 conn.doOutput = true
 
-                val jsonInputString = "{\"to_phone\": \"+1987654321\", \"from_phone\": \"+1234567890\"}"
+                val jsonInputString = "{\"to_phone\": \"+917559375437\", \"from_phone\": \"+17625576989\"}"
                 
                 conn.outputStream.use { os ->
                     val input = jsonInputString.toByteArray(Charsets.UTF_8)
