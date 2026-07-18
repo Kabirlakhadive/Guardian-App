@@ -25,7 +25,7 @@ class GuardianService : Service(), SensorEventListener {
     private var toneGenerator: ToneGenerator? = null
 
     private var lastUpdate: Long = 0
-    private var gForceThreshold = 2.5f // Default G-force threshold
+    private var gForceThreshold = 8.0f // New default: 8G to ignore hand-shaking
 
     private val handler = Handler(Looper.getMainLooper())
     private val beepRunnable = object : Runnable {
@@ -34,6 +34,13 @@ class GuardianService : Service(), SensorEventListener {
                 val maxVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM)
                 audioManager.setStreamVolume(AudioManager.STREAM_ALARM, maxVol, 0)
                 toneGenerator?.startTone(ToneGenerator.TONE_SUP_ERROR, 250)
+                
+                // Add heavy vibration for maximum impact
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    val vibrator = getSystemService(VIBRATOR_SERVICE) as Vibrator
+                    vibrator.vibrate(VibrationEffect.createOneShot(200, VibrationEffect.DEFAULT_AMPLITUDE))
+                }
+
                 handler.postDelayed(this, 400)
             }
         }
@@ -43,7 +50,7 @@ class GuardianService : Service(), SensorEventListener {
         private val _isSirenActive = MutableStateFlow(false)
         val isSirenActive = _isSirenActive.asStateFlow()
 
-        private val _sensitivity = MutableStateFlow(2.5f)
+        private val _sensitivity = MutableStateFlow(8.0f)
         val sensitivity = _sensitivity.asStateFlow()
 
         fun stopSiren() {
@@ -64,7 +71,7 @@ class GuardianService : Service(), SensorEventListener {
 
         // Load saved sensitivity
         val prefs = getSharedPreferences("guardian_prefs", Context.MODE_PRIVATE)
-        _sensitivity.value = prefs.getFloat("sensitivity", 2.5f)
+        _sensitivity.value = prefs.getFloat("sensitivity", 8.0f)
 
         createNotificationChannel()
         startForeground(1, createNotification("Guardian is active and protecting you."))
@@ -118,9 +125,10 @@ class GuardianService : Service(), SensorEventListener {
                 val conn = url.openConnection() as HttpURLConnection
                 conn.requestMethod = "POST"
                 conn.setRequestProperty("Content-Type", "application/json")
+                conn.setRequestProperty("ngrok-skip-browser-warning", "true")
                 conn.doOutput = true
 
-                val jsonInputString = "{\"to_phone\": \"+917559375437\", \"from_phone\": \"+17625576989\"}"
+                val jsonInputString = "{\"to_phone\": \"+917559375437\", \"from_phone\": \"+19517206315\"}"
                 
                 conn.outputStream.use { os ->
                     val input = jsonInputString.toByteArray(Charsets.UTF_8)
